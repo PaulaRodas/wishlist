@@ -195,8 +195,8 @@
     <div class="eyebrow">confirmar</div>
     <h4 id="mTitle">¿Reservar este regalo?</h4>
     <p class="gift" id="mGift"></p>
-    <p>Quedará marcado como reservado para todos los invitados.</p>
-    <p class="warn">Esta acción no se puede deshacer.</p>
+    <p id="mDescription">Quedará marcado como reservado para todos los invitados.</p>
+    <p class="warn" id="mWarn">Si te equivocas, podrás dejarlo libre desde este mismo celular o computador.</p>
     <div class="row">
       <button class="btn-ghost" id="mCancel">Cancelar</button>
       <button class="btn-main" id="mOk">Sí, reservarlo</button>
@@ -253,11 +253,18 @@ const imgOk = (src) => safeUrl(src) || /^[\w\-./]+\.(jpe?g|png|webp|gif)$/i.test
 const glowOk = (g) => /^(rgba?\([\d\s.,]+\)|#[0-9a-f]{3,8})$/i.test(g || "") ? g : "rgba(79,209,255,.25)";
 const DEMO = !CONFIG.supabaseUrl || !CONFIG.supabaseAnonKey;
 const LS_KEY = "wishlist-reservas-demo";
+const MY_KEY = "wishlist-mis-reservas";
 let reserved = new Set();
-let filter = "Todos";
-let pending = null;
+let myReservations = {};
+let modalMode = "reserve";
 
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(() => t.classList.remove("show"),2600); }
+function loadMyReservations(){
+  try { const v = JSON.parse(localStorage.getItem(MY_KEY) || "{}"); myReservations = v && typeof v === "object" ? v : {}; }
+  catch { myReservations = {}; }
+}
+function saveMyReservations(){ try { localStorage.setItem(MY_KEY, JSON.stringify(myReservations)); } catch {} }
+loadMyReservations();
 
 /* ---- capa de datos ---- */
 const api = {
@@ -280,14 +287,30 @@ const api = {
     if (DEMO){
       const s = await api.load(); if (s.has(id)) return "taken";
       s.add(id); try { localStorage.setItem(LS_KEY, JSON.stringify([...s])); } catch {}
+      myReservations[id] = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+      saveMyReservations();
       return "ok";
+    }
+    const token = crypto.randomUUID();
+    const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 10000);
+    try{
+      const r = await fetch(api.base(), { method:"POST", headers:{ ...api.headers(), Prefer:"return=minimal" }, body: JSON.stringify({ gift_id: id, token }), signal: ctrl.signal });
+      if (r.status === 201 || r.status === 204){ myReservations[id] = token; saveMyReservations(); return "ok"; }
+      if (r.status === 409) return "taken";
+      throw new Error(r.status);
+    } finally { clearTimeout(tm); }
+  },
+  async release(id, token){
+    if (DEMO){
+      const s = await api.load(); s.delete(id); try { localStorage.setItem(LS_KEY, JSON.stringify([...s])); } catch {}
+      delete myReservations[id]; saveMyReservations(); return true;
     }
     const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 10000);
     try{
-      const r = await fetch(api.base(), { method:"POST", headers:{ ...api.headers(), Prefer:"return=minimal" }, body: JSON.stringify({ gift_id: id }), signal: ctrl.signal });
-      if (r.status === 201 || r.status === 204) return "ok";
-      if (r.status === 409) return "taken";
-      throw new Error(r.status);
+      const r = await fetch(CONFIG.supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/liberar_regalo", { method:"POST", headers: api.headers(), body: JSON.stringify({ p_gift_id: id, p_token: token }), signal: ctrl.signal });
+      if (!r.ok) throw new Error(r.status);
+      const ok = await r.json();
+      return ok === true;
     } finally { clearTimeout(tm); }
   }
 };
@@ -332,10 +355,10 @@ function renderGifts(){
   else if (filter !== "Todos") list = list.filter(g => g.categoria === filter);
   if (!list.length){ $("#grid").innerHTML = `<div class="empty">// no hay regalos disponibles aquí. ¡gracias por pensar en mí! 💙</div>`; return; }
   $("#grid").innerHTML = list.map(g => {
-    const r = reserved.has(g.id), link = safeUrl(g.enlace);
+    const r = reserved.has(g.id), mine = r && !!myReservations[g.id], link = safeUrl(g.enlace);
     return `<article class="card${r ? " reserved" : ""}">
       <div class="pic" style="--glow:${glowOk(g.glow)}">
-        <span class="tag">${r ? "reservado" : "disponible"}</span>
+        <span class="tag">${mine ? "reservado por ti" : r ? "reservado" : "disponible"}</span>
         ${esc(g.emoji || "🎁")}${imgOk(g.imagen) ? `<img src="${esc(g.imagen)}" alt="">` : ""}
       </div>
       <div class="body">
@@ -344,7 +367,7 @@ function renderGifts(){
         <p class="note">${esc(g.nota || "")}</p>
         <div class="actions">
           ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">Ver</a>` : ""}
-          <button class="btn-main" data-id="${esc(g.id)}" ${r ? "disabled" : ""}>${r ? "Reservado" : "Reservar"}</button>
+          ${mine ? `<button class="btn-ghost" data-id="${esc(g.id)}" data-action="release">Dejar libre</button>` : `<button class="btn-main" data-id="${esc(g.id)}" ${r ? "disabled" : ""}>${r ? "Reservado" : "Reservar"}</button>`}
         </div>
       </div></article>`;
   }).join("");
@@ -354,27 +377,52 @@ function renderGifts(){
 $("#grid").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-id]"); if (!b || b.disabled) return;
   pending = CONFIG.regalos.find(g => g.id === b.dataset.id);
+  modalMode = b.dataset.action === "release" ? "release" : "reserve";
   $("#mGift").textContent = "> " + pending.nombre;
+  if (modalMode === "release"){
+    $("#mTitle").textContent = "¿Dejar libre este regalo?";
+    $("#mDescription").textContent = "Volverá a estar disponible para los demás invitados.";
+    $("#mWarn").textContent = "";
+    $("#mOk").textContent = "Sí, dejarlo libre";
+    $("#mOk").className = "btn-ghost";
+  } else {
+    $("#mTitle").textContent = "¿Reservar este regalo?";
+    $("#mDescription").textContent = "Quedará marcado como reservado para todos los invitados.";
+    $("#mWarn").textContent = "Si te equivocas, podrás dejarlo libre desde este mismo celular o computador.";
+    $("#mOk").textContent = "Sí, reservarlo";
+    $("#mOk").className = "btn-main";
+  }
   $("#overlay").classList.add("show"); $("#overlay").setAttribute("aria-hidden", "false");
   $("#mOk").focus();
 });
 let busy = false;
-function closeModal(force){ if (busy && force !== true) return; $("#overlay").classList.remove("show"); $("#overlay").setAttribute("aria-hidden", "true"); pending = null; }
+function closeModal(force){ if (busy && force !== true) return; $("#overlay").classList.remove("show"); $("#overlay").setAttribute("aria-hidden", "true"); pending = null; modalMode = "reserve"; }
 $("#mCancel").onclick = closeModal;
 $("#overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeModal(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 $("#mOk").onclick = async () => {
   if (!pending) return;
   const g = pending, btn = $("#mOk");
-  busy = true; btn.disabled = true; $("#mCancel").disabled = true; btn.textContent = "Reservando…";
-  try{
-    const res = await api.reserve(g.id);
-    busy = false; closeModal(true);
-    toast(res === "ok" ? "✓ Reservaste: " + g.nombre : "Ups, alguien lo reservó justo antes que tú.");
-    await refresh();
-  } catch(e){
-    busy = false; closeModal(true); toast("No se pudo reservar. Inténtalo de nuevo.");
-  } finally { busy = false; btn.disabled = false; $("#mCancel").disabled = false; btn.textContent = "Sí, reservarlo"; }
+  busy = true; btn.disabled = true; $("#mCancel").disabled = true;
+  if (modalMode === "release"){
+    btn.textContent = "Liberando…";
+    try{
+      const ok = await api.release(g.id, myReservations[g.id]);
+      busy = false; closeModal(true);
+      if (ok){ toast("✓ Listo, el regalo quedó libre"); await refresh(); }
+      else toast("No se pudo liberar. Inténtalo de nuevo.");
+    } catch(e){ busy = false; closeModal(true); toast("No se pudo liberar. Inténtalo de nuevo."); }
+  } else {
+    btn.textContent = "Reservando…";
+    try{
+      const res = await api.reserve(g.id);
+      busy = false; closeModal(true);
+      toast(res === "ok" ? "✓ Reservaste: " + g.nombre : "Ups, alguien lo reservó justo antes que tú.");
+      await refresh();
+    } catch(e){ busy = false; closeModal(true); toast("No se pudo reservar. Inténtalo de nuevo."); }
+  }
+  busy = false; btn.disabled = false; $("#mCancel").disabled = false;
+  $("#mOk").textContent = modalMode === "release" ? "Sí, dejarlo libre" : "Sí, reservarlo";
 };
 $("#retryBtn").onclick = refresh;
 
