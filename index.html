@@ -44,6 +44,9 @@
   .top h1{font-size:1rem;font-weight:500;margin:0;color:var(--muted)}
 
   .hero{padding:64px 0 30px;text-align:center;position:relative}
+  .hero-photo{display:block;width:240px;max-width:240px;aspect-ratio:3/4;object-fit:cover;object-position:center 20%;margin:0 auto 16px;border-radius:24px;border:2px solid transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(135deg,#4fd1ff,#8b7bff) border-box;box-shadow:0 0 24px rgba(79,209,255,.35)}
+  .hero-photo[hidden]{display:none}
+  @media (max-width:600px){.hero-photo{width:200px}}
   .clouds{font-size:2.6rem;letter-spacing:10px;filter:drop-shadow(0 0 18px rgba(79,209,255,.5));animation:float 6s ease-in-out infinite}
   @keyframes float{50%{transform:translateY(-8px)}}
   .prompt{font-family:var(--mono);color:var(--cyan);font-size:.85rem;margin-top:14px}
@@ -150,6 +153,7 @@
   </header>
 
   <div class="hero">
+    <img id="heroPhoto" class="hero-photo" alt="Foto del cumpleañero" loading="eager">
     <div class="clouds">☁️ 🎁 ☁️</div>
     <h2 id="heroTitle"></h2>
     <p id="heroIntro"></p>
@@ -210,6 +214,7 @@
    1) PERSONALIZA AQUÍ TU LISTA
    ========================================================= */
 const CONFIG = {
+  foto: "foto.jpg",
   titulo: "",
   saludo: "Gracias por querer regalarme algo",
   intro: "Elige un regalo de la lista y resérvalo. En cuanto lo hagas, se marca como reservado para todos, así nadie repite.",
@@ -324,6 +329,10 @@ async function refresh(){
 
 /* ---- render ---- */
 function renderStatic(){
+  const heroPhoto = $("#heroPhoto");
+  heroPhoto.hidden = !CONFIG.foto;
+  if (CONFIG.foto) heroPhoto.src = CONFIG.foto;
+
   $("#topTitle").textContent = CONFIG.titulo;
   $("#heroTitle").textContent = CONFIG.saludo;
   $("#heroIntro").textContent = CONFIG.intro;
