@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070b14">
+<title>Mi cumpleaños · 9 de agosto</title>
+<meta name="description" content="Mi lista de cumpleaños. Reserva el tuyo para que nadie repita.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#070b14; --bg2:#0d1424; --panel:#101a2e; --panel2:#14213a;
+    --line:rgba(120,170,255,.16); --line2:rgba(120,170,255,.32);
+    --ink:#e6eeff; --muted:#8a9bbd; --cyan:#4fd1ff; --violet:#8b7bff; --ok:#3ee6a8; --warn:#ff7a90;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:"Space Grotesk",system-ui,sans-serif; color:var(--ink); background:var(--bg); line-height:1.55; min-height:100vh;
+    background-image:
+      radial-gradient(900px 420px at 15% -80px, rgba(79,209,255,.18), transparent 70%),
+      radial-gradient(800px 420px at 95% 10%, rgba(139,123,255,.18), transparent 70%),
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size:auto,auto,44px 44px,44px 44px;
+    background-attachment:fixed;
+  }
+  body::before{ /* viñeta para suavizar la cuadrícula */
+    content:"";position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at center, transparent 30%, var(--bg) 85%);
+  }
+  .wrap{position:relative;max-width:980px;margin:0 auto;padding:26px 20px 80px}
+
+  header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:1.2rem;
+    background:linear-gradient(135deg,var(--cyan),var(--violet));box-shadow:0 0 24px rgba(79,209,255,.45)}
+  .badge{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;padding:6px 12px;border-radius:999px;
+    background:rgba(79,209,255,.08);border:1px solid var(--line2);color:var(--cyan)}
+  .badge .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:7px;
+    box-shadow:0 0 10px var(--ok);animation:pulse 2s infinite}
+  @keyframes pulse{50%{opacity:.35}}
+  .top h1{font-size:1rem;font-weight:500;margin:0;color:var(--muted)}
+
+  .hero{padding:64px 0 30px;text-align:center;position:relative}
+  .clouds{font-size:2.6rem;letter-spacing:10px;filter:drop-shadow(0 0 18px rgba(79,209,255,.5));animation:float 6s ease-in-out infinite}
+  @keyframes float{50%{transform:translateY(-8px)}}
+  .prompt{font-family:var(--mono);color:var(--cyan);font-size:.85rem;margin-top:14px}
+  .prompt .cursor{display:inline-block;width:8px;height:1em;background:var(--cyan);vertical-align:-2px;margin-left:4px;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .hero h2{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.08;margin:10px 0 14px;font-weight:700;
+    background:linear-gradient(90deg,#fff 10%,var(--cyan) 55%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{max-width:580px;margin:0 auto;color:var(--muted)}
+
+  .banner{display:none;align-items:center;gap:14px;background:rgba(255,122,144,.08);border:1px solid rgba(255,122,144,.4);
+    padding:14px 16px;border-radius:14px;margin:8px 0 22px}
+  .banner.show{display:flex}
+  .banner .ic{flex:none;width:28px;height:28px;border-radius:8px;background:var(--warn);color:var(--bg);display:grid;place-items:center;font-weight:700;font-family:var(--mono)}
+  .banner .tx{flex:1;font-size:.95rem;color:var(--muted)}
+  .banner .tx b{display:block;color:var(--ink)}
+  .banner.demo{background:rgba(79,209,255,.07);border-color:var(--line2)}
+  .banner.demo .ic{background:var(--cyan)}
+
+  button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 18px;font-weight:700}
+  .btn-ghost{background:transparent;color:var(--ink);border:1px solid var(--line2)}
+  .btn-ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+  .btn-main{background:linear-gradient(135deg,var(--cyan),var(--violet));color:#05101f;box-shadow:0 0 18px rgba(79,209,255,.3)}
+  .btn-main:hover{box-shadow:0 0 28px rgba(79,209,255,.55)}
+
+  section{margin-top:48px}
+  .eyebrow{font-family:var(--mono);font-size:.78rem;color:var(--cyan)}
+  .eyebrow::before{content:"// "}
+  section h3{font-size:1.9rem;margin:6px 0 8px}
+  section > p.lead{color:var(--muted);max-width:640px;margin:0 0 22px}
+
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .chip{font-family:var(--mono);font-size:.82rem;font-weight:400;background:var(--panel);color:var(--muted);border:1px solid var(--line);padding:7px 14px;border-radius:10px}
+  .chip:hover{color:var(--ink)}
+  .chip.on{color:var(--cyan);border-color:var(--cyan);box-shadow:0 0 14px rgba(79,209,255,.25)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+  .card{position:relative;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;
+    overflow:hidden;display:flex;flex-direction:column;transition:transform .2s,border-color .2s,box-shadow .2s}
+  .card:hover{transform:translateY(-3px);border-color:var(--line2);box-shadow:0 12px 40px rgba(79,209,255,.12)}
+  .card .pic{aspect-ratio:16/10;display:grid;place-items:center;font-size:3.2rem;position:relative;
+    background:radial-gradient(circle at 50% 60%, var(--glow,rgba(79,209,255,.25)), transparent 65%), var(--bg2);
+    border-bottom:1px solid var(--line)}
+  .card .pic img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+  .card .tag{position:absolute;top:12px;left:12px;font-family:var(--mono);font-size:.7rem;padding:4px 9px;border-radius:8px;
+    background:rgba(62,230,168,.12);color:var(--ok);border:1px solid rgba(62,230,168,.35);z-index:1}
+  .card .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .card h4{margin:0;font-size:1.08rem}
+  .card .meta{display:flex;justify-content:space-between;align-items:center;font-size:.85rem}
+  .card .cat{font-family:var(--mono);color:var(--muted)}
+  .card .price{font-family:var(--mono);font-weight:600;color:var(--cyan)}
+  .card .note{color:var(--muted);font-size:.92rem;margin:0;flex:1}
+  .card .actions{display:flex;gap:8px;margin-top:10px}
+  .card .actions a{flex:1;text-align:center;text-decoration:none;color:var(--ink);border:1px solid var(--line2);border-radius:12px;padding:10px 12px;font-weight:700;font-size:.95rem}
+  .card .actions a:hover{border-color:var(--cyan);color:var(--cyan)}
+  .card .actions button{flex:1.3}
+  .card.reserved{opacity:.5}
+  .card.reserved .tag{background:rgba(255,122,144,.12);color:var(--warn);border-color:rgba(255,122,144,.4)}
+  .card.reserved button{background:var(--bg2);color:var(--muted);box-shadow:none;cursor:not-allowed;border:1px solid var(--line)}
+  .empty{text-align:center;padding:30px;border:1px dashed var(--line2);border-radius:16px;color:var(--muted);font-family:var(--mono)}
+
+  .quote{border:1px solid var(--line2);border-radius:20px;padding:30px;text-align:center;
+    background:linear-gradient(135deg,rgba(79,209,255,.08),rgba(139,123,255,.1))}
+  .quote h3{margin-top:0}
+
+  .album{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+  .photo{border-radius:18px;overflow:hidden;background:var(--panel);border:1px solid var(--line)}
+  .photo .img{aspect-ratio:1/1;position:relative;
+    background:radial-gradient(circle at 70% 30%, #dfe9ff 0 22px, transparent 24px),
+               radial-gradient(ellipse at 30% 75%, rgba(139,123,255,.45), transparent 60%),
+               linear-gradient(180deg,#0b1330,#1b2350 60%,#2a2f6b)}
+  .photo .img::after{content:"☁️";position:absolute;left:18%;top:50%;font-size:2.4rem;opacity:.85}
+  .photo .img img{width:100%;height:100%;object-fit:cover;position:relative;z-index:1}
+  .photo .cap{padding:12px 14px}
+  .photo .cap b{display:block}
+  .photo .cap span{color:var(--muted);font-size:.92rem}
+
+  .contact{text-align:center;color:var(--muted)}
+  .contact a{color:var(--cyan);font-weight:700}
+  footer{margin-top:50px;text-align:center;font-family:var(--mono);font-size:.78rem;color:#56668a}
+
+  .overlay{position:fixed;inset:0;background:rgba(3,6,12,.75);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+  .overlay.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line2);border-radius:20px;max-width:430px;width:100%;padding:26px;box-shadow:0 0 60px rgba(79,209,255,.15)}
+  .modal .eyebrow{margin-bottom:6px}
+  .modal h4{font-size:1.45rem;margin:0 0 8px}
+  .modal p{margin:0 0 6px;color:var(--muted)}
+  .modal .gift{color:var(--cyan);font-weight:700;font-family:var(--mono)}
+  .modal .warn{color:var(--warn);font-weight:700;margin-top:10px}
+  .modal .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--panel2);color:var(--ink);
+    border:1px solid var(--line2);font-family:var(--mono);font-size:.88rem;padding:12px 18px;border-radius:12px;box-shadow:0 0 30px rgba(79,209,255,.2);transition:.25s;z-index:20}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo">☁️</div>
+    <span class="badge"><span class="dot"></span><span id="themeName"></span></span>
+    <h1 id="topTitle"></h1>
+  </header>
+
+  <div class="hero">
+    <div class="clouds">☁️ 🎁 ☁️</div>
+    <div class="prompt">$ deploy cumpleaños --con-amor<span class="cursor"></span></div>
+    <h2 id="heroTitle"></h2>
+    <p id="heroIntro"></p>
+  </div>
+
+  <div class="banner" id="errBanner" role="alert">
+    <div class="ic">!</div>
+    <div class="tx"><b>No se pudo verificar la disponibilidad</b>Puede que algún regalo ya esté reservado. Inténtalo de nuevo en un momento.</div>
+    <button class="btn-ghost" id="retryBtn">Reintentar</button>
+  </div>
+  <div class="banner demo" id="demoBanner">
+    <div class="ic">i</div>
+    <div class="tx"><b>Modo demostración</b>Las reservas solo se guardan en este navegador. Conecta Supabase para que se compartan con todos.</div>
+  </div>
+
+  <section id="lista">
+    <div class="eyebrow">la lista</div>
+    <h3>Elige uno y resérvalo</h3>
+    <p class="lead" id="listIntro"></p>
+    <div class="filters" id="filters"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="quote">
+    <h3>Lo más valioso es la compañía</h3>
+    <p id="quoteText" style="margin:0;color:var(--muted)"></p>
+  </section>
+
+  <section id="album">
+    <div class="eyebrow">el álbum</div>
+    <h3>Momentos guardados en la nube</h3>
+    <div class="album" id="albumGrid"></div>
+  </section>
+
+  <section class="contact">
+    <p id="contactText"></p>
+  </section>
+
+  <footer id="footer"></footer>
+</div>
+
+<div class="overlay" id="overlay" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="eyebrow">confirmar</div>
+    <h4 id="mTitle">¿Reservar este regalo?</h4>
+    <p class="gift" id="mGift"></p>
+    <p>Quedará marcado como reservado para todos los invitados.</p>
+    <p class="warn">Esta acción no se puede deshacer.</p>
+    <div class="row">
+      <button class="btn-ghost" id="mCancel">Cancelar</button>
+      <button class="btn-main" id="mOk">Sí, reservarlo</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   1) PERSONALIZA AQUÍ TU LISTA
+   ========================================================= */
+const CONFIG = {
+  tema: "Tema Nube · Dark Cloud",
+  titulo: "Mi cumpleaños · 9 de agosto",
+  saludo: "Gracias por querer regalarme algo",
+  intro: "Elige un regalo de la lista y resérvalo. En cuanto lo hagas, se marca como reservado para todos, así nadie repite.",
+  textoLista: "Me encantan los tonos oscuros, negro, gris grafito y azul noche. Ojo: la reserva es definitiva.",
+  textoCompania: "Ningún regalo es obligatorio. Lo que de verdad quiero es verte ese día.",
+  contacto: "¿Dudas con algún regalo? Escríbeme y lo vemos.",
+  whatsapp: "",             // ej. "573001234567" (con indicativo, sin +). Vacío = sin enlace
+  ocultarReservados: false, // true = los reservados desaparecen de la lista
+
+  // id: único y que NO cambie después de publicar (es lo que se reserva)
+  // glow: color del brillo detrás del emoji
+  regalos: [
+    { id:"audifonos", nombre:"Audífonos inalámbricos",  precio:"$250.000", categoria:"Tech",        emoji:"🎧", glow:"rgba(79,209,255,.35)",  nota:"Color negro, con cancelación de ruido.", enlace:"https://www.example.com", imagen:"" },
+    { id:"teclado",   nombre:"Teclado mecánico",         precio:"$300.000", categoria:"Tech",        emoji:"⌨️", glow:"rgba(139,123,255,.35)", nota:"Layout en español, luces blancas.",      enlace:"https://www.example.com", imagen:"" },
+    { id:"lampara",   nombre:"Lámpara LED para escritorio", precio:"$120.000", categoria:"Setup",   emoji:"💡", glow:"rgba(255,214,102,.3)",  nota:"Luz cálida regulable.",                  enlace:"", imagen:"" },
+    { id:"powerbank", nombre:"Power bank 20.000 mAh",    precio:"$110.000", categoria:"Tech",        emoji:"🔋", glow:"rgba(62,230,168,.3)",   nota:"Con carga rápida USB-C.",                enlace:"https://www.example.com", imagen:"" },
+    { id:"mousepad",  nombre:"Mousepad XL",              precio:"$60.000",  categoria:"Setup",       emoji:"🖱️", glow:"rgba(79,209,255,.3)",   nota:"Negro o con diseño de nubes.",           enlace:"", imagen:"" },
+    { id:"hoodie",    nombre:"Hoodie oversize",          precio:"$150.000", categoria:"Moda",        emoji:"🧥", glow:"rgba(139,123,255,.3)",  nota:"Talla M, gris grafito.",                 enlace:"", imagen:"" },
+    { id:"libro",     nombre:"Libro de ciencia ficción", precio:"$80.000",  categoria:"Lectura",     emoji:"📚", glow:"rgba(255,122,144,.28)", nota:"Sorpréndeme con tu favorito.",           enlace:"", imagen:"" },
+    { id:"planetario",nombre:"Entrada al planetario",    precio:"$70.000",  categoria:"Experiencias",emoji:"🌌", glow:"rgba(139,123,255,.4)",  nota:"Mejor si vamos juntos.",                 enlace:"", imagen:"" }
+  ],
+
+  album: [
+    { titulo:"San Andrés", texto:"Un atardecer que no se acababa.", imagen:"" }
+  ],
+
+  /* =========================================================
+     2) RESERVAS COMPARTIDAS (Supabase). Déjalo vacío = modo demo
+     ========================================================= */
+  supabaseUrl: "https://ygbmgihmkaqczxdzrxpz.supabase.co",
+supabaseAnonKey: "sb_publishable_RC9Dj-PtWLhLSBBpipk3jA_g1e_he4-"
+};
+
+/* =========================================================
+   No necesitas tocar nada debajo de esta línea
+   ========================================================= */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl = (u) => /^https:\/\//i.test(u || "") ? u : "";
+const imgOk = (src) => safeUrl(src) || /^[\w\-./]+\.(jpe?g|png|webp|gif)$/i.test(src || "");
+const glowOk = (g) => /^(rgba?\([\d\s.,]+\)|#[0-9a-f]{3,8})$/i.test(g || "") ? g : "rgba(79,209,255,.25)";
+const DEMO = !CONFIG.supabaseUrl || !CONFIG.supabaseAnonKey;
+const LS_KEY = "wishlist-reservas-demo";
+let reserved = new Set();
+let filter = "Todos";
+let pending = null;
+
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2600); }
+
+/* ---- capa de datos ---- */
+const api = {
+  base(){ return CONFIG.supabaseUrl.replace(/\/$/, "") + "/rest/v1/reservas"; },
+  headers(){
+    const k = CONFIG.supabaseAnonKey, h = { apikey: k, "Content-Type":"application/json" };
+    if (!k.startsWith("sb_")) h.Authorization = "Bearer " + k; // las claves nuevas (sb_publishable_) van solo en "apikey"
+    return h;
+  },
+  async load(){
+    if (DEMO){ try { return new Set(JSON.parse(localStorage.getItem(LS_KEY) || "[]")); } catch { return new Set(); } }
+    const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 10000);
+    try{
+      const r = await fetch(api.base() + "?select=gift_id", { headers: api.headers(), signal: ctrl.signal });
+      if (!r.ok) throw new Error(r.status);
+      return new Set((await r.json()).map(x => x.gift_id));
+    } finally { clearTimeout(tm); }
+  },
+  async reserve(id){
+    if (DEMO){
+      const s = await api.load(); if (s.has(id)) return "taken";
+      s.add(id); try { localStorage.setItem(LS_KEY, JSON.stringify([...s])); } catch {}
+      return "ok";
+    }
+    const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 10000);
+    try{
+      const r = await fetch(api.base(), { method:"POST", headers:{ ...api.headers(), Prefer:"return=minimal" }, body: JSON.stringify({ gift_id: id }), signal: ctrl.signal });
+      if (r.status === 201 || r.status === 204) return "ok";
+      if (r.status === 409) return "taken";
+      throw new Error(r.status);
+    } finally { clearTimeout(tm); }
+  }
+};
+
+async function refresh(){
+  $("#errBanner").classList.remove("show");
+  try { reserved = await api.load(); }
+  catch(e){ $("#errBanner").classList.add("show"); }
+  renderGifts();
+}
+
+/* ---- render ---- */
+function renderStatic(){
+  $("#themeName").textContent = CONFIG.tema;
+  $("#topTitle").textContent = CONFIG.titulo;
+  $("#heroTitle").textContent = CONFIG.saludo;
+  $("#heroIntro").textContent = CONFIG.intro;
+  $("#listIntro").textContent = CONFIG.textoLista;
+  $("#quoteText").textContent = CONFIG.textoCompania;
+  const waNum = String(CONFIG.whatsapp || "").replace(/\D/g, "");
+  const wa = waNum ? `https://wa.me/${waNum}` : "";
+  $("#contactText").innerHTML = esc(CONFIG.contacto) + (wa ? ` <a href="${wa}" target="_blank" rel="noopener">Escríbeme por WhatsApp</a>` : "");
+  $("#footer").textContent = "© hecho con cariño · " + CONFIG.titulo;
+  if (DEMO) $("#demoBanner").classList.add("show");
+
+  const cats = ["Todos", ...new Set(CONFIG.regalos.map(g => g.categoria).filter(Boolean)), "Disponibles"];
+  $("#filters").innerHTML = cats.map(c => `<button class="chip${c === filter ? " on" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+  $("#filters").onclick = (e) => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    filter = b.dataset.c;
+    document.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x.dataset.c === filter));
+    renderGifts();
+  };
+
+  $("#albumGrid").innerHTML = CONFIG.album.map(a => `
+    <div class="photo"><div class="img">${imgOk(a.imagen) ? `<img src="${esc(a.imagen)}" alt="${esc(a.titulo)}">` : ""}</div>
+    <div class="cap"><b>${esc(a.titulo)}</b><span>${esc(a.texto)}</span></div></div>`).join("");
+}
+
+function renderGifts(){
+  let list = CONFIG.regalos.filter(g => !(CONFIG.ocultarReservados && reserved.has(g.id)));
+  if (filter === "Disponibles") list = list.filter(g => !reserved.has(g.id));
+  else if (filter !== "Todos") list = list.filter(g => g.categoria === filter);
+  if (!list.length){ $("#grid").innerHTML = `<div class="empty">// no hay regalos disponibles aquí. ¡gracias por pensar en mí! 💙</div>`; return; }
+  $("#grid").innerHTML = list.map(g => {
+    const r = reserved.has(g.id), link = safeUrl(g.enlace);
+    return `<article class="card${r ? " reserved" : ""}">
+      <div class="pic" style="--glow:${glowOk(g.glow)}">
+        <span class="tag">${r ? "reservado" : "disponible"}</span>
+        ${esc(g.emoji || "🎁")}${imgOk(g.imagen) ? `<img src="${esc(g.imagen)}" alt="">` : ""}
+      </div>
+      <div class="body">
+        <h4>${esc(g.nombre)}</h4>
+        <div class="meta"><span class="cat">#${esc((g.categoria || "").toLowerCase())}</span><span class="price">${esc(g.precio || "")}</span></div>
+        <p class="note">${esc(g.nota || "")}</p>
+        <div class="actions">
+          ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">Ver</a>` : ""}
+          <button class="btn-main" data-id="${esc(g.id)}" ${r ? "disabled" : ""}>${r ? "Reservado" : "Reservar"}</button>
+        </div>
+      </div></article>`;
+  }).join("");
+}
+
+/* ---- modal ---- */
+$("#grid").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-id]"); if (!b || b.disabled) return;
+  pending = CONFIG.regalos.find(g => g.id === b.dataset.id);
+  $("#mGift").textContent = "> " + pending.nombre;
+  $("#overlay").classList.add("show"); $("#overlay").setAttribute("aria-hidden", "false");
+  $("#mOk").focus();
+});
+let busy = false;
+function closeModal(force){ if (busy && force !== true) return; $("#overlay").classList.remove("show"); $("#overlay").setAttribute("aria-hidden", "true"); pending = null; }
+$("#mCancel").onclick = closeModal;
+$("#overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+$("#mOk").onclick = async () => {
+  if (!pending) return;
+  const g = pending, btn = $("#mOk");
+  busy = true; btn.disabled = true; $("#mCancel").disabled = true; btn.textContent = "Reservando…";
+  try{
+    const res = await api.reserve(g.id);
+    busy = false; closeModal(true);
+    toast(res === "ok" ? "✓ Reservaste: " + g.nombre : "Ups, alguien lo reservó justo antes que tú.");
+    await refresh();
+  } catch(e){
+    busy = false; closeModal(true); toast("No se pudo reservar. Inténtalo de nuevo.");
+  } finally { busy = false; btn.disabled = false; $("#mCancel").disabled = false; btn.textContent = "Sí, reservarlo"; }
+};
+$("#retryBtn").onclick = refresh;
+
+renderStatic();
+refresh();
+setInterval(() => { if (!document.hidden && !pending) refresh(); }, 30000);
+</script>
+</body>
+</html>
