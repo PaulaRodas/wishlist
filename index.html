@@ -54,6 +54,8 @@
   @keyframes blink{50%{opacity:0}}
   .hero h2{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.08;margin:10px 0 14px;font-weight:700;
     background:linear-gradient(90deg,#fff 10%,var(--cyan) 55%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero .hero-secondary{max-width:560px;margin:18px auto 18px;font-size:1.25rem;font-style:italic;color:#e6eeff;text-align:center}
+  @media (max-width:600px){.hero .hero-secondary{font-size:1.1rem}}
   .hero p{max-width:580px;margin:0 auto;color:var(--muted)}
 
   .banner{display:none;align-items:center;gap:14px;background:rgba(255,122,144,.08);border:1px solid rgba(255,122,144,.4);
@@ -156,6 +158,7 @@
     <img id="heroPhoto" class="hero-photo" alt="Foto del cumpleañero" loading="eager">
     <div class="clouds">☁️ 🎁 ☁️</div>
     <h2 id="heroTitle"></h2>
+    <p class="hero-secondary" id="heroSecondary"></p>
     <p id="heroIntro"></p>
   </div>
 
@@ -217,6 +220,7 @@ const CONFIG = {
   foto: "foto.jpg",
   titulo: "",
   saludo: "Gracias por querer regalarme algo",
+  saludo2: "pero siempre mi mejor regalo será que ustedes, las personas que amo, tengan salud y estén a mi lado 💙",
   intro: "Elige un regalo de la lista y resérvalo. En cuanto lo hagas, se marca como reservado para todos, así nadie repite.",
   textoLista: "",
   textoCompania: "Ningún regalo es obligatorio. Lo que de verdad quiero es verte ese día.",
@@ -335,7 +339,8 @@ function renderStatic(){
 
   $("#topTitle").textContent = CONFIG.titulo;
   $("#heroTitle").textContent = CONFIG.saludo;
-  $("#heroIntro").textContent = CONFIG.intro;
+  $("#heroSecondary").textContent = CONFIG.saludo2;
+  $("#heroSecondary").style.display = CONFIG.saludo2 ? "" : "none";
   $("#listIntro").textContent = CONFIG.textoLista;
   $("#listIntro").style.display = CONFIG.textoLista ? "" : "none";
   $("#quoteText").textContent = CONFIG.textoCompania;
@@ -354,7 +359,7 @@ function renderStatic(){
   };
 
   $("#albumGrid").innerHTML = CONFIG.album.map(a => `
-    <div class="photo"><div class="img">${imgOk(a.imagen) ? `<img src="${esc(a.imagen)}" alt="${esc(a.titulo)}">` : ""}</div>
+    <div class="photo"><div class="img>${imgOk(a.imagen) ? `<img src="${esc(a.imagen)}" alt="${esc(a.titulo)}">` : ""}</div>
     <div class="cap"><b>${esc(a.titulo)}</b><span>${esc(a.texto)}</span></div></div>`).join("");
 }
 
