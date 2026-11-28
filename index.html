@@ -91,14 +91,13 @@
   .card .pic{aspect-ratio:16/10;display:grid;place-items:center;font-size:3.2rem;position:relative;
     background:radial-gradient(circle at 50% 60%, var(--glow,rgba(79,209,255,.25)), transparent 65%), var(--bg2);
     border-bottom:1px solid var(--line)}
-  .card .pic img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+  .card .pic img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0;background:#fff}
   .card .tag{position:absolute;top:12px;left:12px;font-family:var(--mono);font-size:.7rem;padding:4px 9px;border-radius:8px;
     background:rgba(62,230,168,.12);color:var(--ok);border:1px solid rgba(62,230,168,.35);z-index:1}
   .card .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
   .card h4{margin:0;font-size:1.08rem}
   .card .meta{display:flex;justify-content:space-between;align-items:center;font-size:.85rem}
   .card .cat{font-family:var(--mono);color:var(--muted)}
-  .card .price{font-family:var(--mono);font-weight:600;color:var(--cyan)}
   .card .note{color:var(--muted);font-size:.92rem;margin:0;flex:1}
   .card .actions{display:flex;gap:8px;margin-top:10px}
   .card .actions a{flex:1;text-align:center;text-decoration:none;color:var(--ink);border:1px solid var(--line2);border-radius:12px;padding:10px 12px;font-weight:700;font-size:.95rem}
@@ -231,14 +230,21 @@ const CONFIG = {
   // id: único y que NO cambie después de publicar (es lo que se reserva)
   // glow: color del brillo detrás del emoji
   regalos: [
-    { id:"audifonos", nombre:"Audífonos inalámbricos",  precio:"$250.000", categoria:"Tech",        emoji:"🎧", glow:"rgba(79,209,255,.35)",  nota:"Color negro, con cancelación de ruido.", enlace:"https://www.example.com", imagen:"" },
-    { id:"teclado",   nombre:"Teclado mecánico",         precio:"$300.000", categoria:"Tech",        emoji:"⌨️", glow:"rgba(139,123,255,.35)", nota:"Layout en español, luces blancas.",      enlace:"https://www.example.com", imagen:"" },
-    { id:"lampara",   nombre:"Lámpara LED para escritorio", precio:"$120.000", categoria:"Setup",   emoji:"💡", glow:"rgba(255,214,102,.3)",  nota:"Luz cálida regulable.",                  enlace:"", imagen:"" },
-    { id:"powerbank", nombre:"Power bank 20.000 mAh",    precio:"$110.000", categoria:"Tech",        emoji:"🔋", glow:"rgba(62,230,168,.3)",   nota:"Con carga rápida USB-C.",                enlace:"https://www.example.com", imagen:"" },
-    { id:"mousepad",  nombre:"Mousepad XL",              precio:"$60.000",  categoria:"Setup",       emoji:"🖱️", glow:"rgba(79,209,255,.3)",   nota:"Negro o con diseño de nubes.",           enlace:"", imagen:"" },
-    { id:"hoodie",    nombre:"Hoodie oversize",          precio:"$150.000", categoria:"Moda",        emoji:"🧥", glow:"rgba(139,123,255,.3)",  nota:"Talla M, gris grafito.",                 enlace:"", imagen:"" },
-    { id:"libro",     nombre:"Libro de ciencia ficción", precio:"$80.000",  categoria:"Lectura",     emoji:"📚", glow:"rgba(255,122,144,.28)", nota:"Sorpréndeme con tu favorito.",           enlace:"", imagen:"" },
-    { id:"planetario",nombre:"Entrada al planetario",    precio:"$70.000",  categoria:"Experiencias",emoji:"🌌", glow:"rgba(139,123,255,.4)",  nota:"Mejor si vamos juntos.",                 enlace:"", imagen:"" }
+    { id:"kit-barba", nombre:"Kit de barba Barba Roja", categoria:"Cuidado", emoji:"🧔🏻", glow:"rgba(255,122,144,.32)",
+      nota:"Shampoo, acondicionador y bálsamo para que la barba quede lista para cualquier foto. 😎",
+      enlace:"https://brmancare.com/products/kit-barba?variant=60935499874590",
+      imagen:"https://brmancare.com/cdn/shop/files/kit_barba_b21e7bfb-b10d-4219-87af-d8bfc574a0d6.png?v=1777339996" },
+    { id:"organizador-viaje", nombre:"Organizador de viaje en cuero Vélez", categoria:"Viajes", emoji:"🧳", glow:"rgba(79,209,255,.35)",
+      nota:"Para el próximo destino: todo en orden, en cuero y con estilo. ✈️",
+      enlace:"https://www.velez.com.co/cosmetiquera-1035219-00/p",
+      imagen:"https://cuerosvelezco.vtexassets.com/arquivos/ids/252149/1035219-00-01-Cosmetiquera-de-cuero.jpg?v=638235133249700000" },
+    { id:"pijama", nombre:"Pijama Arturo Calle o GEF", categoria:"Descanso", emoji:"🌙", glow:"rgba(139,123,255,.4)",
+      nota:"Talla XL, colores neutros y aesthetic: beige, gris, blanco hueso o azul noche. Modo descanso activado. 💤",
+      tiendas:[
+        { nombre:"Arturo Calle", url:"https://www.arturocalle.com/t/pijamas-hombres" },
+        { nombre:"GEF", url:"https://www.gef.co/collections/hombres-pijamas-conjuntos" }
+      ],
+      imagen:"" }
   ],
 
   album: [
@@ -266,6 +272,8 @@ const MY_KEY = "wishlist-mis-reservas";
 let reserved = new Set();
 let myReservations = {};
 let modalMode = "reserve";
+let filter = "Todos";
+let pending = null;
 
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(() => t.classList.remove("show"),2600); }
 function loadMyReservations(){
@@ -369,18 +377,22 @@ function renderGifts(){
   else if (filter !== "Todos") list = list.filter(g => g.categoria === filter);
   if (!list.length){ $("#grid").innerHTML = `<div class="empty">// no hay regalos disponibles aquí. ¡gracias por pensar en mí! 💙</div>`; return; }
   $("#grid").innerHTML = list.map(g => {
-    const r = reserved.has(g.id), mine = r && !!myReservations[g.id], link = safeUrl(g.enlace);
+    const r = reserved.has(g.id), mine = r && !!myReservations[g.id];
+    const tiendas = Array.isArray(g.tiendas) ? g.tiendas.filter(t => /^https:\/\//i.test(t.url || "") && t.nombre) : [];
+    const shopLinks = tiendas.length
+      ? tiendas.map(t => `<a href="${esc(t.url)}" target="_blank" rel="noopener">Ver en ${esc(t.nombre)}</a>`).join("")
+      : (safeUrl(g.enlace) ? `<a href="${esc(g.enlace)}" target="_blank" rel="noopener">Ver</a>` : "");
     return `<article class="card${r ? " reserved" : ""}">
       <div class="pic" style="--glow:${glowOk(g.glow)}">
         <span class="tag">${mine ? "reservado por ti" : r ? "reservado" : "disponible"}</span>
-        ${esc(g.emoji || "🎁")}${imgOk(g.imagen) ? `<img src="${esc(g.imagen)}" alt="">` : ""}
+        ${esc(g.emoji || "🎁")}${imgOk(g.imagen) ? `<img src="${esc(g.imagen)}" alt="" style="background:#fff">` : ""}
       </div>
       <div class="body">
         <h4>${esc(g.nombre)}</h4>
-        <div class="meta"><span class="cat">#${esc((g.categoria || "").toLowerCase())}</span><span class="price">${esc(g.precio || "")}</span></div>
+        <div class="meta"><span class="cat">#${esc((g.categoria || "").toLowerCase())}</span></div>
         <p class="note">${esc(g.nota || "")}</p>
+        ${shopLinks ? `<div class="actions shop-actions">${shopLinks}</div>` : ""}
         <div class="actions">
-          ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">Ver</a>` : ""}
           ${mine ? `<button class="btn-ghost" data-id="${esc(g.id)}" data-action="release">Dejar libre</button>` : `<button class="btn-main" data-id="${esc(g.id)}" ${r ? "disabled" : ""}>${r ? "Reservado" : "Reservar"}</button>`}
         </div>
       </div></article>`;
