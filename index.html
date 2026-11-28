@@ -91,7 +91,9 @@
   .card .pic{aspect-ratio:16/10;display:grid;place-items:center;font-size:3.2rem;position:relative;
     background:radial-gradient(circle at 50% 60%, var(--glow,rgba(79,209,255,.25)), transparent 65%), var(--bg2);
     border-bottom:1px solid var(--line)}
-  .card .pic img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0;background:#fff}
+  .card .pic img{width:100%;height:100%;object-fit:cover;object-position:center;position:absolute;inset:0}
+  .card .pic img.contain{object-fit:contain;object-position:center;padding:14px;background:#fff}
+  .card .pic img.cover{object-fit:cover;object-position:center;background:#fff}
   .card .tag{position:absolute;top:12px;left:12px;font-family:var(--mono);font-size:.7rem;padding:4px 9px;border-radius:8px;
     background:rgba(62,230,168,.12);color:var(--ok);border:1px solid rgba(62,230,168,.35);z-index:1}
   .card .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
@@ -230,14 +232,14 @@ const CONFIG = {
   // id: único y que NO cambie después de publicar (es lo que se reserva)
   // glow: color del brillo detrás del emoji
   regalos: [
-    { id:"kit-barba", nombre:"Kit de barba Barba Roja", categoria:"Cuidado", emoji:"🧔🏻", glow:"rgba(255,122,144,.32)",
+    { id:"kit-barba", nombre:"Kit de barba Barba Roja", categoria:"Cuidado", emoji:"🧔🏻", glow:"rgba(255,122,144,.32)", ajuste:"contain",
       nota:"Shampoo, acondicionador y bálsamo para que la barba quede lista para cualquier foto. 😎",
       enlace:"https://brmancare.com/products/kit-barba?variant=60935499874590",
-      imagen:"https://brmancare.com/cdn/shop/files/kit_barba_b21e7bfb-b10d-4219-87af-d8bfc574a0d6.png?v=1777339996" },
-    { id:"organizador-viaje", nombre:"Organizador de viaje en cuero Vélez", categoria:"Viajes", emoji:"🧳", glow:"rgba(79,209,255,.35)",
+      imagen:"https://brmancare.com/cdn/shop/files/kit_barba_b21e7bfb-b10d-4219-87af-d8bfc574a0d6.png?v=1777339996&width=1024" },
+    { id:"organizador-viaje", nombre:"Organizador de viaje en cuero Vélez", categoria:"Viajes", emoji:"🧳", glow:"rgba(79,209,255,.35)", ajuste:"cover",
       nota:"Para el próximo destino: todo en orden, en cuero y con estilo. ✈️",
       enlace:"https://www.velez.com.co/cosmetiquera-1035219-00/p",
-      imagen:"https://cuerosvelezco.vtexassets.com/arquivos/ids/252149/1035219-00-01-Cosmetiquera-de-cuero.jpg?v=638235133249700000" },
+      imagen:"https://cuerosvelezco.vtexassets.com/arquivos/ids/252152/1035219-00-04-Cosmetiquera-de-cuero.jpg?v=638235134586970000" },
     { id:"pijama", nombre:"Pijama Arturo Calle o GEF", categoria:"Descanso", emoji:"🌙", glow:"rgba(139,123,255,.4)",
       nota:"Talla XL, colores neutros y aesthetic: beige, gris, blanco hueso o azul noche. Modo descanso activado. 💤",
       tiendas:[
@@ -382,10 +384,12 @@ function renderGifts(){
     const shopLinks = tiendas.length
       ? tiendas.map(t => `<a href="${esc(t.url)}" target="_blank" rel="noopener">Ver en ${esc(t.nombre)}</a>`).join("")
       : (safeUrl(g.enlace) ? `<a href="${esc(g.enlace)}" target="_blank" rel="noopener">Ver</a>` : "");
+    const ajuste = g.ajuste === "contain" ? "contain" : "cover";
+    const picImage = imgOk(g.imagen) ? `<img class="${ajuste}" src="${esc(g.imagen)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span>${esc(g.emoji || "🎁")}</span>`;
     return `<article class="card${r ? " reserved" : ""}">
       <div class="pic" style="--glow:${glowOk(g.glow)}">
         <span class="tag">${mine ? "reservado por ti" : r ? "reservado" : "disponible"}</span>
-        ${esc(g.emoji || "🎁")}${imgOk(g.imagen) ? `<img src="${esc(g.imagen)}" alt="" style="background:#fff">` : ""}
+        ${picImage}
       </div>
       <div class="body">
         <h4>${esc(g.nombre)}</h4>
