@@ -270,7 +270,51 @@ const CONFIG = {
       enlace:"https://www.apple.com/co/iphone-18-pro/", imagen:"iphone.jpg", ajuste:"contain" },
     { id:"oura-ring", nombre:"Oura Ring 4", categoria:"Tech", emoji:"💍", glow:"rgba(139,123,255,.4)",
       nota:"Color negro, talla 13. Ojo: la talla no se puede ajustar después, así que confirma la talla 13.",
-      enlace:"https://ouraring.com/es/store/rings/oura-ring-4/black", imagen:"oura.jpg", ajuste:"contain" }
+      enlace:"https://ouraring.com/es/store/rings/oura-ring-4/black", imagen:"oura.jpg", ajuste:"contain" },
+    { id:"kit-renacer", nombre:"Kit Renacer Magic 1", categoria:"Cuidado", emoji:"✨", glow:"rgba(255,122,144,.32)",
+      nota:"Shampoo, acondicionador, tratamiento y perfume capilar. Tu cabello, tu magia. ✨",
+      enlace:"https://magiaentucabello.com.co/collections/kits-renacer/products/%E2%9C%A8-kit-renacer-magic-1-tu-cabello-tu-magia-%E2%9C%A8",
+      imagen:"https://magiaentucabello.com.co/cdn/shop/files/a00334f0-8b4f-4426-a59f-dfb036d0bb0f.jpg?v=1775490578", ajuste:"contain" },
+
+    { id:"tonico-romero", nombre:"Tónico revitalizante Milagros", categoria:"Cuidado", emoji:"🌿", glow:"rgba(62,230,168,.32)",
+      nota:"Tónico capilar con romero. ¡Quiero 2 botellitas! Cada persona puede reservar una. 🌱",
+      cantidad:2,
+      enlace:"https://milagrosbeauty.com/products/tonico-revitalizante",
+      imagen:"https://milagrosbeauty.com/cdn/shop/files/tonico.jpg?v=1791575554", ajuste:"contain" },
+
+    { id:"duo-rizos", nombre:"Dúo Definición y Crecimiento Rizos", categoria:"Cuidado", emoji:"🌀", glow:"rgba(139,123,255,.35)",
+      nota:"Shampoo sin sulfatos + tratamiento para rizos. Rizos definidos y felices. 💫",
+      enlace:"https://milagrosbeauty.com/products/duo-definicion-y-crecimiento-rizos?variant=51314691703000",
+      imagen:"https://milagrosbeauty.com/cdn/shop/files/Duodefinicionycrecimientorizos.png?v=1770059228", ajuste:"contain" },
+
+    { id:"navaja-barbera", nombre:"Barbera navaja de afeitar clásica", categoria:"Cuidado", emoji:"🪒", glow:"rgba(255,214,102,.3)",
+      nota:"Estilo clásico de barbería, para un afeitado de verdad. 🧔🏻",
+      enlace:"https://turbox.com.co/producto/barbera-navaja-de-afeitar-clasica-042-rc/",
+      imagen:"https://turbox.com.co/wp-content/uploads/2023/09/Barbera-en-Madera-clasica-042.webp", ajuste:"contain" },
+
+    { id:"perfume-maharjan", nombre:"Perfume Lattafa Maharjan Silver", categoria:"Cuidado", emoji:"🧴", glow:"rgba(79,209,255,.35)",
+      nota:"Eau de Parfum 100 ml, unisex. Para dejar huella. 😉",
+      enlace:"https://fraganceroscolombia.com.co/perfume/perfume-lattafa-maharjan-silver-eau-de-parfum-100ml-unisex/",
+      imagen:"https://fraganceroscolombia.com.co/wp-content/uploads/2023/09/MAHARJAN-SILVER1.jpg", ajuste:"contain" },
+
+    { id:"tenis-velez", nombre:"Tenis Vélez", categoria:"Moda", emoji:"👟", glow:"rgba(139,123,255,.35)",
+      nota:"Talla 41.",
+      enlace:"https://www.velez.com.co/tenis-1039818-02/p?skuId=663403608", imagen:"" },
+
+    { id:"libro-linux", nombre:"Libro: How Linux Works", categoria:"Lectura", emoji:"📘", glow:"rgba(79,209,255,.38)",
+      nota:"Para entender Linux por dentro. Modo nerd activado. 🐧",
+      enlace:"https://a.co/d/04pK8lsm", imagen:"" },
+
+    { id:"bolsas-vacio", nombre:"Kit 5 bolsas al vacío con bomba eléctrica", categoria:"Viajes", emoji:"🧳", glow:"rgba(62,230,168,.32)",
+      nota:"Para viajar y guardar ropa ocupando menos espacio. ¡Quiero 2 kits! Cada persona puede reservar uno.",
+      cantidad:2,
+      enlace:"https://www.falabella.com.co/falabella-co/product/152744248/kit-bolsas-al-vacio-ahorradoras-de-espacio-con-bomba-electrica/152744249",
+      imagen:"https://media.falabella.com/falabellaCO/152744249_01/public", ajuste:"contain" },
+
+    { id:"cuadro-magnetico", nombre:"Cuadro magnético para imanes", categoria:"Viajes", emoji:"🧲", glow:"rgba(255,214,102,.3)",
+      nota:"Beige con interior blanco, 40×50 cm. Para guardar los imanes de cada viaje. 🗺️",
+      enlace:"https://acrosscolombia.com/products/cuadro-magnetico-tamano-m-beige-blanco-40-50-cm",
+      imagen:"https://acrosscolombia.com/cdn/shop/files/40x50_beige_2_F1E9DF.jpg?v=1788801044", ajuste:"contain" }
   ],
 
   album: [
@@ -301,6 +345,12 @@ let modalMode = "reserve";
 let filter = "Todos";
 let pending = null;
 
+const quantityOf = g => Math.max(1, Number.isInteger(Number(g.cantidad)) ? Number(g.cantidad) : 1);
+const unitIds = g => { const q = quantityOf(g); return q > 1 ? Array.from({length:q}, (_,i) => `${g.id}__${i+1}`) : [g.id]; };
+const reservedUnitIds = g => unitIds(g).filter(id => reserved.has(id));
+const freeUnitCount = g => unitIds(g).length - reservedUnitIds(g).length;
+const mineUnitId = g => unitIds(g).find(id => reserved.has(id) && !!myReservations[id]) || null;
+
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(() => t.classList.remove("show"),2600); }
 function loadMyReservations(){
   try { const v = JSON.parse(localStorage.getItem(MY_KEY) || "{}"); myReservations = v && typeof v === "object" ? v : {}; }
@@ -314,7 +364,7 @@ const api = {
   base(){ return CONFIG.supabaseUrl.replace(/\/$/, "") + "/rest/v1/reservas"; },
   headers(){
     const k = CONFIG.supabaseAnonKey, h = { apikey: k, "Content-Type":"application/json" };
-    if (!k.startsWith("sb_")) h.Authorization = "Bearer " + k; // las claves nuevas (sb_publishable_) van solo en "apikey"
+    if (!k.startsWith("sb_")) h.Authorization = "Bearer " + k;
     return h;
   },
   async load(){
@@ -326,22 +376,30 @@ const api = {
       return new Set((await r.json()).map(x => x.gift_id));
     } finally { clearTimeout(tm); }
   },
-  async reserve(id){
+  async reserve(gift){
+    const ids = unitIds(gift);
     if (DEMO){
-      const s = await api.load(); if (s.has(id)) return "taken";
-      s.add(id); try { localStorage.setItem(LS_KEY, JSON.stringify([...s])); } catch {}
-      myReservations[id] = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
-      saveMyReservations();
-      return "ok";
+      const s = await api.load();
+      for (const id of ids){
+        if (s.has(id)) continue;
+        s.add(id); try { localStorage.setItem(LS_KEY, JSON.stringify([...s])); } catch {}
+        myReservations[id] = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+        saveMyReservations(); return "ok";
+      }
+      return "taken";
     }
-    const token = crypto.randomUUID();
-    const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 10000);
-    try{
-      const r = await fetch(api.base(), { method:"POST", headers:{ ...api.headers(), Prefer:"return=minimal" }, body: JSON.stringify({ gift_id: id, token }), signal: ctrl.signal });
-      if (r.status === 201 || r.status === 204){ myReservations[id] = token; saveMyReservations(); return "ok"; }
-      if (r.status === 409) return "taken";
-      throw new Error(r.status);
-    } finally { clearTimeout(tm); }
+    for (const id of ids){
+      if (reserved.has(id)) continue;
+      const token = crypto.randomUUID();
+      const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 10000);
+      try{
+        const r = await fetch(api.base(), { method:"POST", headers:{ ...api.headers(), Prefer:"return=minimal" }, body: JSON.stringify({ gift_id: id, token }), signal: ctrl.signal });
+        if (r.status === 201 || r.status === 204){ myReservations[id] = token; saveMyReservations(); return "ok"; }
+        if (r.status === 409) continue;
+        throw new Error(r.status);
+      } finally { clearTimeout(tm); }
+    }
+    return "taken";
   },
   async release(id, token){
     if (DEMO){
@@ -353,6 +411,7 @@ const api = {
       const r = await fetch(CONFIG.supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/liberar_regalo", { method:"POST", headers: api.headers(), body: JSON.stringify({ p_gift_id: id, p_token: token }), signal: ctrl.signal });
       if (!r.ok) throw new Error(r.status);
       const ok = await r.json();
+      if (ok === true){ delete myReservations[id]; saveMyReservations(); }
       return ok === true;
     } finally { clearTimeout(tm); }
   }
@@ -398,21 +457,27 @@ function renderStatic(){
 }
 
 function renderGifts(){
-  let list = CONFIG.regalos.filter(g => !(CONFIG.ocultarReservados && reserved.has(g.id)));
-  if (filter === "Disponibles") list = list.filter(g => !reserved.has(g.id));
+  let list = CONFIG.regalos;
+  if (CONFIG.ocultarReservados) list = list.filter(g => freeUnitCount(g) > 0);
+  if (filter === "Disponibles") list = list.filter(g => freeUnitCount(g) > 0);
   else if (filter !== "Todos") list = list.filter(g => g.categoria === filter);
   if (!list.length){ $("#grid").innerHTML = `<div class="empty">// no hay regalos disponibles aquí. ¡gracias por pensar en mí! 💙</div>`; return; }
   $("#grid").innerHTML = list.map(g => {
-    const r = reserved.has(g.id), mine = r && !!myReservations[g.id];
+    const q = quantityOf(g), free = freeUnitCount(g), taken = q - free, mineId = mineUnitId(g), mine = !!mineId;
     const tiendas = Array.isArray(g.tiendas) ? g.tiendas.filter(t => /^https:\/\//i.test(t.url || "") && t.nombre) : [];
     const shopLinks = tiendas.length
       ? tiendas.map(t => `<a href="${esc(t.url)}" target="_blank" rel="noopener">Ver en ${esc(t.nombre)}</a>`).join("")
       : (safeUrl(g.enlace) ? `<a href="${esc(g.enlace)}" target="_blank" rel="noopener">Ver</a>` : "");
     const ajuste = g.ajuste === "contain" ? "contain" : "cover";
     const picImage = imgOk(g.imagen) ? `<img class="${ajuste}" src="${esc(g.imagen)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span>${esc(g.emoji || "🎁")}</span>`;
-    return `<article class="card${r ? " reserved" : ""}">
+    let status;
+    if (mine) status = q > 1 ? (free > 0 ? `${free} de ${q} disponibles · reservaste 1` : "reservado · reservaste 1") : "reservado por ti";
+    else if (q > 1) status = free > 0 ? `${free} de ${q} disponibles` : "reservado";
+    else status = free ? "disponible" : "reservado";
+    const unavailable = free === 0;
+    return `<article class="card${unavailable ? " reserved" : ""}">
       <div class="pic" style="--glow:${glowOk(g.glow)}">
-        <span class="tag">${mine ? "reservado por ti" : r ? "reservado" : "disponible"}</span>
+        <span class="tag">${esc(status)}</span>
         ${picImage}
       </div>
       <div class="body">
@@ -421,7 +486,7 @@ function renderGifts(){
         <p class="note">${esc(g.nota || "")}</p>
         ${shopLinks ? `<div class="actions shop-actions">${shopLinks}</div>` : ""}
         <div class="actions">
-          ${mine ? `<button class="btn-ghost" data-id="${esc(g.id)}" data-action="release">Dejar libre</button>` : `<button class="btn-main" data-id="${esc(g.id)}" ${r ? "disabled" : ""}>${r ? "Reservado" : "Reservar"}</button>`}
+          ${mine ? `<button class="btn-ghost" data-id="${esc(g.id)}" data-action="release">Dejar libre</button>` : `<button class="btn-main" data-id="${esc(g.id)}" ${unavailable ? "disabled" : ""}>${unavailable ? "Reservado" : "Reservar"}</button>`}
         </div>
       </div></article>`;
   }).join("");
@@ -441,7 +506,8 @@ $("#grid").addEventListener("click", (e) => {
     $("#mOk").className = "btn-ghost";
   } else {
     $("#mTitle").textContent = "¿Reservar este regalo?";
-    $("#mDescription").textContent = "Quedará marcado como reservado para todos los invitados.";
+    if (quantityOf(pending) > 1) $("#mDescription").textContent = `Se reserva 1 unidad. Quedan ${freeUnitCount(pending)} disponibles.`;
+    else $("#mDescription").textContent = "Quedará marcado como reservado para todos los invitados.";
     $("#mWarn").textContent = "Si te equivocas, podrás dejarlo libre desde este mismo celular o computador.";
     $("#mOk").textContent = "Sí, reservarlo";
     $("#mOk").className = "btn-main";
@@ -461,7 +527,8 @@ $("#mOk").onclick = async () => {
   if (modalMode === "release"){
     btn.textContent = "Liberando…";
     try{
-      const ok = await api.release(g.id, myReservations[g.id]);
+      const mineId = mineUnitId(g);
+      const ok = mineId ? await api.release(mineId, myReservations[mineId]) : false;
       busy = false; closeModal(true);
       if (ok){ toast("✓ Listo, el regalo quedó libre"); await refresh(); }
       else toast("No se pudo liberar. Inténtalo de nuevo.");
@@ -469,7 +536,7 @@ $("#mOk").onclick = async () => {
   } else {
     btn.textContent = "Reservando…";
     try{
-      const res = await api.reserve(g.id);
+      const res = await api.reserve(g);
       busy = false; closeModal(true);
       toast(res === "ok" ? "✓ Reservaste: " + g.nombre : "Ups, alguien lo reservó justo antes que tú.");
       await refresh();
