@@ -114,20 +114,22 @@
     background:linear-gradient(135deg,rgba(79,209,255,.08),rgba(139,123,255,.1))}
   .quote h3{margin-top:0}
 
-  .album{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
-  .photo{border-radius:18px;overflow:hidden;background:var(--panel);border:1px solid var(--line)}
-  .photo .img{aspect-ratio:1/1;position:relative;
-    background:radial-gradient(circle at 70% 30%, #dfe9ff 0 22px, transparent 24px),
-               radial-gradient(ellipse at 30% 75%, rgba(139,123,255,.45), transparent 60%),
-               linear-gradient(180deg,#0b1330,#1b2350 60%,#2a2f6b)}
-  .photo .img::after{content:"☁️";position:absolute;left:18%;top:50%;font-size:2.4rem;opacity:.85}
-  .photo .img img{width:100%;height:100%;object-fit:cover;position:relative;z-index:1}
-  .photo .cap{padding:12px 14px}
-  .photo .cap b{display:block}
-  .photo .cap span{color:var(--muted);font-size:.92rem}
+  .gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .gallery-item{position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:var(--panel);border:1px solid var(--line);cursor:pointer}
+  .gallery-item img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s,filter .25s}
+  .gallery-item:hover img{transform:scale(1.04);filter:brightness(1.06);box-shadow:0 0 24px rgba(79,209,255,.28)}
+  @media (max-width:600px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-  .contact{text-align:center;color:var(--muted)}
-  .contact a{color:var(--cyan);font-weight:700}
+  .lightbox{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,12,.88);backdrop-filter:blur(10px);touch-action:pan-y}
+  .lightbox.show{display:flex}
+  .lightbox img{max-width:calc(100vw - 150px);max-height:calc(100vh - 120px);width:auto;height:auto;object-fit:contain;border-radius:14px}
+  .lightbox button{position:absolute;z-index:2;width:44px;height:44px;padding:0;border:1px solid var(--line2);border-radius:50%;background:rgba(16,26,46,.92);color:var(--ink);display:grid;place-items:center;font-size:1.35rem}
+  .lightbox .lb-close{top:18px;right:18px}
+  .lightbox .lb-prev{left:18px;top:50%;transform:translateY(-50%)}
+  .lightbox .lb-next{right:18px;top:50%;transform:translateY(-50%)}
+  .lb-counter{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:.82rem;color:var(--ink);background:rgba(16,26,46,.92);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+  @media (max-width:600px){.lightbox img{max-width:calc(100vw - 32px);max-height:calc(100vh - 140px)}.lightbox .lb-prev{left:8px}.lightbox .lb-next{right:8px}}
+
   footer{margin-top:50px;text-align:center;font-family:var(--mono);font-size:.78rem;color:#56668a}
 
   .overlay{position:fixed;inset:0;background:rgba(3,6,12,.75);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
@@ -186,10 +188,18 @@
   </section>
 
   <section id="album">
-    <div class="eyebrow">el álbum</div>
+    <div class="eyebrow">galería</div>
     <h3>Momentos guardados en la nube</h3>
-    <div class="album" id="albumGrid"></div>
+    <div class="gallery" id="albumGrid"></div>
   </section>
+
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <button class="lb-close" id="lbClose" aria-label="Cerrar">×</button>
+    <button class="lb-prev" id="lbPrev" aria-label="Foto anterior">‹</button>
+    <img id="lbImage" alt="">
+    <button class="lb-next" id="lbNext" aria-label="Foto siguiente">›</button>
+    <div class="lb-counter" id="lbCounter"></div>
+  </div>
 
   <section class="contact">
     <p id="contactText"></p>
@@ -314,8 +324,9 @@ const CONFIG = {
       imagen:"https://acrosscolombia.com/cdn/shop/files/40x50_beige_2_F1E9DF.jpg?v=1788801044", ajuste:"contain" }
   ],
 
-  album: [
-    { titulo:"San Andrés", texto:"Un atardecer que no se acababa.", imagen:"" }
+  galeria: [
+    "galeria/01.jpg", "galeria/02.jpg", "galeria/03.jpg", "galeria/04.jpg", "galeria/05.jpg",
+    "galeria/06.jpg", "galeria/07.jpg", "galeria/08.jpg", "galeria/09.jpg", "galeria/10.jpg", "galeria/11.jpg"
   ],
 
   /* =========================================================
@@ -448,9 +459,21 @@ function renderStatic(){
     renderGifts();
   };
 
-  $("#albumGrid").innerHTML = CONFIG.album.map(a => `
-    <div class="photo"><div class="img>${imgOk(a.imagen) ? `<img src="${esc(a.imagen)}" alt="${esc(a.titulo)}">` : ""}</div>
-    <div class="cap"><b>${esc(a.titulo)}</b><span>${esc(a.texto)}</span></div></div>`).join("");
+  const gallery = Array.isArray(CONFIG.galeria) ? CONFIG.galeria.filter(src => imgOk(src)) : [];
+  $("#album").style.display = gallery.length ? "" : "none";
+  $("#albumGrid").innerHTML = gallery.map((src, i) => `<button class="gallery-item" data-index="${i}" aria-label="Abrir foto ${i+1}"><img src="${esc(src)}" alt="Momento ${i+1}" loading="lazy"></button>`).join("");
+  let lbIndex = 0, swipeStartX = null;
+  const lightbox = $("#lightbox"), lbImage = $("#lbImage"), lbCounter = $("#lbCounter");
+  function showLightbox(index){ lbIndex=(index+gallery.length)%gallery.length; lbImage.src=gallery[lbIndex]; lbCounter.textContent=`${lbIndex+1} / ${gallery.length}`; lightbox.classList.add("show"); lightbox.setAttribute("aria-hidden","false"); }
+  function closeLightbox(){ lightbox.classList.remove("show"); lightbox.setAttribute("aria-hidden","true"); }
+  $("#albumGrid").onclick=e=>{ const item=e.target.closest(".gallery-item"); if(item) showLightbox(Number(item.dataset.index)); };
+  $("#lbClose").onclick=closeLightbox;
+  $("#lbPrev").onclick=()=>showLightbox(lbIndex-1);
+  $("#lbNext").onclick=()=>showLightbox(lbIndex+1);
+  lightbox.addEventListener("click",e=>{ if(e.target===lightbox) closeLightbox(); });
+  document.addEventListener("keydown",e=>{ if(!lightbox.classList.contains("show"))return; if(e.key=== "Escape")closeLightbox(); if(e.key=== "ArrowLeft")showLightbox(lbIndex-1); if(e.key=== "ArrowRight")showLightbox(lbIndex+1); });
+  lightbox.addEventListener("touchstart",e=>{swipeStartX=e.changedTouches[0].clientX;},{passive:true});
+  lightbox.addEventListener("touchend",e=>{ if(swipeStartX===null)return; const dx=e.changedTouches[0].clientX-swipeStartX; swipeStartX=null; if(Math.abs(dx)>50)showLightbox(lbIndex+(dx<0?1:-1));},{passive:true});
 }
 
 function renderGifts(){
