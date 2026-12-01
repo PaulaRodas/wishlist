@@ -114,22 +114,20 @@
     background:linear-gradient(135deg,rgba(79,209,255,.08),rgba(139,123,255,.1))}
   .quote h3{margin-top:0}
 
-  .gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-  .gallery-item{position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:var(--panel);border:1px solid var(--line);cursor:pointer;padding:0;transition:border-color .25s,box-shadow .25s}
-  .gallery-item img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s,filter .25s}
-  .gallery-item:hover{border-color:rgba(79,209,255,.55);box-shadow:0 0 24px rgba(79,209,255,.28)}
-  .gallery-item:hover img{transform:scale(1.04);filter:brightness(1.06)}
-  @media (max-width:600px){.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
-  .lightbox{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,12,.88);backdrop-filter:blur(10px);touch-action:pan-y}
-  .lightbox.show{display:flex}
-  .lightbox img{max-width:calc(100vw - 150px);max-height:calc(100vh - 120px);width:auto;height:auto;object-fit:contain;border-radius:14px}
-  .lightbox button{position:absolute;z-index:2;width:44px;height:44px;padding:0;border:1px solid var(--line2);border-radius:50%;background:rgba(16,26,46,.92);color:var(--ink);display:grid;place-items:center;font-size:1.35rem}
-  .lightbox .lb-close{top:18px;right:18px}
-  .lightbox .lb-prev{left:18px;top:50%;transform:translateY(-50%)}
-  .lightbox .lb-next{right:18px;top:50%;transform:translateY(-50%)}
-  .lb-counter{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:.82rem;color:var(--ink);background:rgba(16,26,46,.92);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
-  @media (max-width:600px){.lightbox img{max-width:calc(100vw - 32px);max-height:calc(100vh - 140px)}.lightbox .lb-prev{left:8px}.lightbox .lb-next{right:8px}}
+  .gallery-carousel{position:relative;max-width:720px;margin:0 auto}
+  .gallery-stage{position:relative;aspect-ratio:4/5;width:100%;overflow:hidden;border:1px solid rgba(79,209,255,.48);border-radius:20px;background:var(--panel);box-shadow:0 0 28px rgba(79,209,255,.18);touch-action:pan-y}
+  .gallery-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;border-radius:20px;cursor:pointer;opacity:1;transition:opacity .5s ease}
+  .gallery-stage img.fade-out{opacity:0}
+  @media (min-width:601px){.gallery-stage{aspect-ratio:16/10}}
+  .gallery-arrow{position:absolute;top:50%;z-index:2;width:46px;height:46px;padding:0;transform:translateY(-50%);border:1px solid var(--line2);border-radius:50%;background:rgba(16,26,46,.72);color:var(--ink);font-size:1.7rem;display:grid;place-items:center;transition:border-color .25s,box-shadow .25s,background .25s}
+  .gallery-arrow:hover{border-color:var(--cyan);box-shadow:0 0 18px rgba(79,209,255,.38);background:rgba(16,26,46,.92)}
+  .gallery-prev{left:12px}.gallery-next{right:12px}
+  .gallery-meta{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:12px}
+  .gallery-dots{display:flex;justify-content:center;gap:8px}
+  .gallery-dot{width:10px;height:10px;padding:0;border:1px solid rgba(230,238,255,.65);border-radius:50%;background:transparent;transition:.25s}
+  .gallery-dot.active{width:12px;height:12px;background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 10px rgba(79,209,255,.55)}
+  .gallery-counter{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+  @media (max-width:600px){.gallery-arrow{width:40px;height:40px}.gallery-prev{left:8px}.gallery-next{right:8px}}
 
   footer{margin-top:50px;text-align:center;font-family:var(--mono);font-size:.78rem;color:#56668a}
 
@@ -191,7 +189,15 @@
   <section id="gallery">
     <div class="eyebrow">galería</div>
     <h3>Momentos guardados en la nube</h3>
-    <div class="gallery" id="galleryGrid"></div>
+    <div class="gallery-carousel" id="galleryCarousel">
+      <button class="gallery-arrow gallery-prev" id="galleryPrev" aria-label="Foto anterior">‹</button>
+      <div class="gallery-stage" id="galleryStage"><img id="galleryImage" alt="Momento de la galería" loading="lazy"></div>
+      <button class="gallery-arrow gallery-next" id="galleryNext" aria-label="Foto siguiente">›</button>
+      <div class="gallery-meta">
+        <div class="gallery-dots" id="galleryDots"></div>
+        <div class="gallery-counter" id="galleryCounter"></div>
+      </div>
+    </div>
   </section>
 
   <div class="lightbox" id="lightbox" aria-hidden="true">
@@ -462,19 +468,62 @@ function renderStatic(){
 
   const gallery = Array.isArray(CONFIG.galeria) ? CONFIG.galeria.filter(src => imgOk(src)) : [];
   $("#gallery").style.display = gallery.length ? "" : "none";
-  $("#galleryGrid").innerHTML = gallery.map((src, i) => `<button class="gallery-item" data-index="${i}" aria-label="Abrir foto ${i+1}"><img src="${esc(src)}" alt="Momento ${i+1}" loading="lazy"></button>`).join("");
-  let lbIndex = 0, swipeStartX = null;
+  let carouselIndex = 0, carouselTimer = null, carouselPaused = false, swipeStartX = null, fadeTimer = null;
+  const carousel = $("#galleryCarousel"), stage = $("#galleryStage"), carouselImage = $("#galleryImage"), dots = $("#galleryDots"), counter = $("#galleryCounter");
+
+  function preloadCarouselNeighbors(){
+    [carouselIndex, (carouselIndex + 1) % gallery.length].forEach(i => { const image = new Image(); image.src = gallery[i]; });
+  }
+  function renderDots(){
+    dots.innerHTML = gallery.map((_, i) => `<button class="gallery-dot${i === carouselIndex ? " active" : ""}" data-index="${i}" aria-label="Ir a la foto ${i+1}"></button>`).join("");
+  }
+  function showCarousel(index){
+    if (!gallery.length) return;
+    carouselIndex = (index + gallery.length) % gallery.length;
+    counter.textContent = `${carouselIndex+1} / ${gallery.length}`;
+    renderDots();
+    clearTimeout(fadeTimer);
+    carouselImage.classList.add("fade-out");
+    fadeTimer = setTimeout(() => {
+      carouselImage.src = gallery[carouselIndex];
+      carouselImage.alt = `Momento ${carouselIndex+1}`;
+      carouselImage.classList.remove("fade-out");
+      preloadCarouselNeighbors();
+    }, 500);
+  }
+  function stopCarousel(){ clearInterval(carouselTimer); carouselTimer = null; }
+  function startCarousel(){
+    stopCarousel();
+    if (gallery.length > 1 && !carouselPaused && !document.hidden) carouselTimer = setInterval(() => showCarousel(carouselIndex + 1), 3000);
+  }
+  function pauseCarousel(){ carouselPaused = true; stopCarousel(); }
+  function resumeCarousel(){ carouselPaused = false; startCarousel(); }
+
+  if (gallery.length){
+    carouselImage.src = gallery[0]; carouselImage.alt = "Momento 1";
+    counter.textContent = `1 / ${gallery.length}`; renderDots(); preloadCarouselNeighbors();
+    $("#galleryPrev").onclick = () => { showCarousel(carouselIndex - 1); startCarousel(); };
+    $("#galleryNext").onclick = () => { showCarousel(carouselIndex + 1); startCarousel(); };
+    dots.onclick = e => { const dot = e.target.closest(".gallery-dot"); if (dot){ showCarousel(Number(dot.dataset.index)); startCarousel(); } };
+    carousel.addEventListener("mouseenter", pauseCarousel);
+    carousel.addEventListener("mouseleave", resumeCarousel);
+    stage.addEventListener("touchstart", e => { carouselPaused = true; stopCarousel(); swipeStartX = e.changedTouches[0].clientX; }, {passive:true});
+    stage.addEventListener("touchend", e => { if (swipeStartX !== null){ const dx = e.changedTouches[0].clientX-swipeStartX; swipeStartX=null; if(Math.abs(dx)>50) showCarousel(carouselIndex+(dx<0?1:-1)); } resumeCarousel(); }, {passive:true});
+    stage.addEventListener("click", e => { if (e.target === carouselImage) showLightbox(carouselIndex); });
+    startCarousel();
+  }
+
+  let lbIndex = 0, lbSwipeStartX = null;
   const lightbox = $("#lightbox"), lbImage = $("#lbImage"), lbCounter = $("#lbCounter");
-  function showLightbox(index){ lbIndex=(index+gallery.length)%gallery.length; lbImage.src=gallery[lbIndex]; lbCounter.textContent=`${lbIndex+1} / ${gallery.length}`; lightbox.classList.add("show"); lightbox.setAttribute("aria-hidden","false"); }
-  function closeLightbox(){ lightbox.classList.remove("show"); lightbox.setAttribute("aria-hidden","true"); }
-  $("#galleryGrid").onclick=e=>{ const item=e.target.closest(".gallery-item"); if(item) showLightbox(Number(item.dataset.index)); };
+  function showLightbox(index){ pauseCarousel(); lbIndex=(index+gallery.length)%gallery.length; lbImage.src=gallery[lbIndex]; lbCounter.textContent=`${lbIndex+1} / ${gallery.length}`; lightbox.classList.add("show"); lightbox.setAttribute("aria-hidden","false"); }
+  function closeLightbox(){ lightbox.classList.remove("show"); lightbox.setAttribute("aria-hidden","true"); resumeCarousel(); }
   $("#lbClose").onclick=closeLightbox;
   $("#lbPrev").onclick=()=>showLightbox(lbIndex-1);
   $("#lbNext").onclick=()=>showLightbox(lbIndex+1);
   lightbox.addEventListener("click",e=>{ if(e.target===lightbox) closeLightbox(); });
-  document.addEventListener("keydown",e=>{ if(!lightbox.classList.contains("show"))return; if(e.key=== "Escape")closeLightbox(); if(e.key=== "ArrowLeft")showLightbox(lbIndex-1); if(e.key=== "ArrowRight")showLightbox(lbIndex+1); });
-  lightbox.addEventListener("touchstart",e=>{swipeStartX=e.changedTouches[0].clientX;},{passive:true});
-  lightbox.addEventListener("touchend",e=>{ if(swipeStartX===null)return; const dx=e.changedTouches[0].clientX-swipeStartX; swipeStartX=null; if(Math.abs(dx)>50)showLightbox(lbIndex+(dx<0?1:-1));},{passive:true});
+  document.addEventListener("keydown",e=>{ if (lightbox.classList.contains("show")){ if(e.key=== "Escape")closeLightbox(); if(e.key=== "ArrowLeft")showLightbox(lbIndex-1); if(e.key=== "ArrowRight")showLightbox(lbIndex+1); } else if(gallery.length){ if(e.key=== "ArrowLeft"){ showCarousel(carouselIndex-1); startCarousel(); } if(e.key=== "ArrowRight"){ showCarousel(carouselIndex+1); startCarousel(); } } });
+  lightbox.addEventListener("touchstart",e=>{lbSwipeStartX=e.changedTouches[0].clientX;},{passive:true});
+  lightbox.addEventListener("touchend",e=>{ if(lbSwipeStartX===null)return; const dx=e.changedTouches[0].clientX-lbSwipeStartX; lbSwipeStartX=null; if(Math.abs(dx)>50)showLightbox(lbIndex+(dx<0?1:-1));},{passive:true});
 }
 
 function renderGifts(){
